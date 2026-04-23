@@ -1813,6 +1813,11 @@ class TestRequests:
         with pytest.raises(InvalidHeader):
             requests.get(httpbin("get"), headers=invalid_header)
 
+    @pytest.mark.parametrize("header_value", (b"bar\n", bytearray(b"bar\n")))
+    def test_header_no_return_chars_in_bytes_like_values(self, httpbin, header_value):
+        with pytest.raises(InvalidHeader):
+            requests.get(httpbin("get"), headers={b"foo": header_value})
+
     @pytest.mark.parametrize(
         "invalid_header",
         (
