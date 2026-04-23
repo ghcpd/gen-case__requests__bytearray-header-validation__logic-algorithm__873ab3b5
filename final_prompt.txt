@@ -1,0 +1,56 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_gen-case__requests__bytearray-header-validation__logic-algorithm__873ab3b5_goldeneye_c905jmva/repo  (read & edit files here)
+- Docker container: bugbash-ff685486  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Header validation seems to have changed — values with trailing newlines no longer caught early
+
+After upgrading to the latest version, my application started throwing `ValueError` from deep in Python's HTTP internals instead of the `InvalidHeader` exception I was catching before.
+
+I have a data pipeline that processes HTTP headers from various upstream sources, and some of those sources occasionally produce header values with trailing newline characters. Previously, requests would catch these early and raise its own exception, which my code handled gracefully. Now the bad values seem to slip through the library's own checks and only blow up later when the request is actually sent over the wire.
+
+The error I'm seeing looks like it's coming from Python's built-in HTTP library rather than from requests itself:
+
+```
+ValueError: Invalid header value b'bar\n'
+```
+
+This is breaking my error handling because I'm catching `requests.exceptions.InvalidHeader` in a try/except block, but the error that's actually raised is a plain `ValueError` from somewhere deeper in the stack.
+
+I'm not sure what changed — maybe something related to how header content is checked before sending? It feels like the validation step that used to reject these values isn't working properly anymore. Could this be related to a Python version change or maybe an update to urllib3?
+
+I'm running Python 3.10 on Linux. The issue happens with both string and bytes header values that have a newline at the end.
+
+This is pretty critical for us since we rely on catching the requests-specific exception to log and skip malformed headers from our upstream providers.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-ff685486 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__requests__bytearray-header-validation__logic-algorithm__873ab3b5_goldeneye_c905jmva/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-ff685486 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header11] tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header8] tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header9] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__requests__bytearray-header-validation__logic-algorithm__873ab3b5_goldeneye_c905jmva/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__requests__bytearray-header-validation__logic-algorithm__873ab3b5_goldeneye_c905jmva/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-ff685486 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header11] tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header8] tests/test_requests.py::TestRequests::test_header_no_return_chars[invalid_header9] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__requests__bytearray-header-validation__logic-algorithm__873ab3b5_goldeneye_c905jmva/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
